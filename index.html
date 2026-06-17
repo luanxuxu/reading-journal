@@ -1579,10 +1579,27 @@ const GIST_SYNC = {
   },
 
   async _pullData() {
-    const gist = await this._fetchGist();
-    const file = gist.files && gist.files['reading-journal-data.json'];
-    if (!file || !file.content) throw new Error('Gist 中没有数据文件');
-    return JSON.parse(file.content);
+    let rawUrl = null;
+    try {
+      const gist = await this._fetchGist();
+      const file = gist.files && gist.files['reading-journal-data.json'];
+      if (file && file.raw_url) rawUrl = file.raw_url;
+    } catch (e) {
+      // _fetchGist 可能因数据太大导致 resp.json() 截断，兜底直接用 raw URL
+      console.warn('_fetchGist 失败，尝试直接拉取 raw 数据:', e.message);
+    }
+    if (!rawUrl) {
+      // 兜底构造 raw URL: https://gist.githubusercontent.com/raw/{gist_id}/.../filename
+      rawUrl = 'https://gist.githubusercontent.com/raw/' + this._gistId + '/reading-journal-data.json';
+    }
+    const rawResp = await fetch(rawUrl);
+    if (!rawResp.ok) throw new Error('获取云端数据失败: HTTP ' + rawResp.status);
+    const text = await rawResp.text();
+    try {
+      return JSON.parse(text);
+    } catch (e) {
+      throw new Error('数据文件已损坏，请尝试重新同步或恢复备份。错误: ' + e.message);
+    }
   },
 
   async _findExistingGist() {
@@ -1604,6 +1621,11 @@ const GIST_SYNC = {
       syncedAt: new Date().toISOString(),
       books, photos
     };
+    const json = JSON.stringify(data, null, 2);
+    const sizeMB = (json.length / (1024 * 1024)).toFixed(1);
+    if (json.length > 5 * 1024 * 1024) {
+      console.warn('同步数据较大 (' + sizeMB + 'MB)，可能不稳定，建议清理一些照片');
+    }
     if (this._gistId) {
       await this._updateGist(data);
     } else {
