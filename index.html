@@ -1,0 +1,1781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Reading Journal · 阅读摘抄</title>
+<style>
+/* ========== CSS Variables & Reset ========== */
+:root {
+  --bg: #FDF8F0;
+  --bg-light: #FFFBF5;
+  --bg-card: #FFFBF5;
+  --bg-input: #F5EDE0;
+  --text: #3C2F28;
+  --text-secondary: #8B7355;
+  --text-muted: #A99985;
+  --brown: #5C4033;
+  --brown-dark: #3E2723;
+  --green: #2E5A3B;
+  --red: #C0392B;
+  --gold: #D4A017;
+  --shadow: 0 2px 12px rgba(92,64,51,.08);
+  --shadow-lg: 0 4px 24px rgba(92,64,51,.12);
+  --radius: 12px;
+  --radius-sm: 8px;
+  --max-width: 600px;
+  --font-serif: 'Noto Serif SC', 'STSong', 'SimSun', 'Georgia', serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --transition: .25s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:16px;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:var(--font-serif);
+  color:var(--text);
+  background:var(--bg);
+  line-height:1.7;
+  min-height:100vh;
+  min-height:100dvh;
+  display:flex;justify-content:center;
+}
+#app{
+  width:100%;max-width:var(--max-width);
+  min-height:100vh;min-height:100dvh;
+  position:relative;
+  overflow-x:hidden;
+}
+img{max-width:100%;display:block}
+button{cursor:pointer;font-family:inherit;border:none;outline:none;-webkit-tap-highlight-color:transparent}
+input,textarea{font-family:var(--font-sans);font-size:14px;outline:none;border:none;-webkit-appearance:none}
+a{color:var(--brown);text-decoration:none}
+/* ========== Views ========== */
+.view{display:none;padding:16px;padding-bottom:80px;min-height:100vh;min-height:100dvh}
+.view.active{display:block;animation:fadeIn .35s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+/* ========== Header ========== */
+.app-header{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:12px 16px;position:sticky;top:0;z-index:100;
+  background:rgba(253,248,240,.92);backdrop-filter:blur(12px);
+  border-bottom:1px solid rgba(92,64,51,.08);
+}
+.app-header h1{font-size:18px;font-weight:700;color:var(--brown-dark);letter-spacing:.5px}
+.back-btn{
+  background:none;font-size:20px;color:var(--brown);padding:8px 4px;
+  display:flex;align-items:center;gap:4px;
+}
+.back-btn span{font-size:14px}
+.header-actions{display:flex;gap:8px}
+.icon-btn{
+  width:36px;height:36px;border-radius:50%;background:var(--bg-input);
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:var(--brown);transition:var(--transition);
+}
+.icon-btn:hover,.icon-btn:active{background:var(--brown);color:#fff}
+/* ========== Stats Cards ========== */
+.stats-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.stat-card{
+  background:var(--green);color:#fff;border-radius:var(--radius);
+  padding:14px 16px;text-align:center;
+  box-shadow:0 2px 8px rgba(46,90,59,.15);
+  transition:var(--transition);
+}
+.stat-card:hover{transform:translateY(-1px);box-shadow:0 4px 16px rgba(46,90,59,.2)}
+.stat-card .stat-num{font-size:28px;font-weight:700;font-family:var(--font-sans);line-height:1.2}
+.stat-card .stat-label{font-size:12px;opacity:.85;margin-top:2px}
+/* ========== Search ========== */
+.search-wrap{margin-bottom:16px}
+.search-input{
+  width:100%;padding:10px 16px;border-radius:24px;
+  background:var(--bg-input);font-size:14px;color:var(--text);
+  border:1.5px solid transparent;transition:var(--transition);
+}
+.search-input:focus{border-color:var(--brown);background:var(--bg-light)}
+.search-input::placeholder{color:var(--text-muted)}
+/* ========== Book List ========== */
+.book-list{display:flex;flex-direction:column;gap:12px}
+.book-card{
+  background:var(--bg-card);border-radius:var(--radius);
+  padding:16px;display:flex;gap:14px;align-items:center;
+  box-shadow:var(--shadow);transition:var(--transition);
+  cursor:pointer;border:1.5px solid transparent;
+}
+.book-card:hover,.book-card:active{border-color:var(--brown);box-shadow:var(--shadow-lg)}
+.book-cover{
+  width:60px;height:80px;border-radius:6px;overflow:hidden;
+  background:var(--bg-input);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);font-size:24px;
+}
+.book-cover img{width:100%;height:100%;object-fit:cover}
+.book-info{flex:1;min-width:0}
+.book-info .book-title{font-size:16px;font-weight:600;color:var(--brown-dark);line-height:1.3;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.book-info .book-meta{
+  font-size:12px;color:var(--text-secondary);margin-top:4px;
+  font-family:var(--font-sans);display:flex;gap:12px;flex-wrap:wrap
+}
+.book-info .book-meta span{display:flex;align-items:center;gap:3px}
+.book-status{
+  font-size:11px;padding:2px 8px;border-radius:10px;
+  font-family:var(--font-sans);
+}
+.book-status.reading{background:#F5EDE0;color:var(--gold)}
+.book-status.done{background:#E8F0E8;color:var(--green)}
+.book-arrow{color:var(--text-muted);font-size:18px}
+.empty-state{
+  text-align:center;padding:60px 20px;color:var(--text-muted)
+}
+.empty-state .empty-icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:14px;line-height:1.8}
+/* ========== FAB ========== */
+.fab{
+  position:fixed;bottom:24px;left:50%;transform:translateX(-50%);
+  width:56px;height:56px;border-radius:50%;
+  background:var(--brown);color:#fff;font-size:28px;
+  box-shadow:0 4px 20px rgba(92,64,51,.3);
+  display:flex;align-items:center;justify-content:center;
+  transition:var(--transition);z-index:90;
+}
+.fab:hover,.fab:active{background:var(--brown-dark);transform:translateX(-50%) scale(1.05)}
+/* ========== Book Detail ========== */
+.book-detail-header{
+  text-align:center;padding:20px 0 16px;
+  border-bottom:1px solid rgba(92,64,51,.08);margin-bottom:20px;
+}
+.detail-cover{
+  width:80px;height:106px;border-radius:8px;overflow:hidden;
+  background:var(--bg-input);margin:0 auto 12px;
+  display:flex;align-items:center;justify-content:center;
+  color:var(--text-muted);font-size:32px;
+  box-shadow:var(--shadow);
+}
+.detail-cover img{width:100%;height:100%;object-fit:cover}
+.detail-title{font-size:20px;font-weight:700;color:var(--brown-dark)}
+.detail-meta{font-size:13px;color:var(--text-secondary);margin-top:4px;font-family:var(--font-sans)}
+/* ========== Book Review ========== */
+.review-section{margin-bottom:20px;background:var(--bg-card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden}
+.review-toggle{
+  width:100%;padding:14px 16px;background:none;text-align:left;
+  font-size:14px;font-weight:600;color:var(--brown);
+  display:flex;align-items:center;justify-content:space-between;
+  border-bottom:1px solid rgba(92,64,51,.06);
+}
+.review-toggle .arrow{transition:var(--transition);font-size:12px}
+.review-toggle .arrow.open{transform:rotate(180deg)}
+.review-body{display:none;padding:16px}
+.review-body.open{display:block;animation:fadeIn .25s ease}
+.review-body textarea{
+  width:100%;min-height:100px;padding:12px;border-radius:var(--radius-sm);
+  background:var(--bg-input);color:var(--text);resize:vertical;
+  font-family:var(--font-serif);font-size:14px;line-height:1.8;
+  border:1.5px solid transparent;transition:var(--transition);
+}
+.review-body textarea:focus{border-color:var(--brown);background:var(--bg-light)}
+.review-body .save-btn{
+  margin-top:10px;padding:8px 20px;border-radius:20px;
+  background:var(--green);color:#fff;font-size:13px;font-weight:600;
+  transition:var(--transition);
+}
+.review-body .save-btn:hover{opacity:.9}
+/* ========== Timeline ========== */
+.timeline{position:relative;padding-left:24px}
+.timeline::before{
+  content:'';position:absolute;left:10px;top:0;bottom:0;
+  width:2px;background:linear-gradient(to bottom,var(--brown),var(--bg-input));
+  border-radius:1px;
+}
+.timeline-item{
+  position:relative;margin-bottom:24px;
+  background:var(--bg-card);border-radius:var(--radius);
+  padding:14px;box-shadow:var(--shadow);
+}
+.timeline-item::before{
+  content:'';position:absolute;left:-19px;top:20px;
+  width:10px;height:10px;border-radius:50%;
+  background:var(--brown);border:2px solid var(--bg-card);
+  box-shadow:0 0 0 2px var(--brown);
+}
+.timeline-date{
+  font-size:11px;color:var(--text-muted);font-family:var(--font-sans);
+  margin-bottom:8px;
+}
+.timeline-photo{
+  width:100%;border-radius:var(--radius-sm);overflow:hidden;
+  margin-bottom:10px;cursor:pointer;background:var(--bg-input);
+  transition:var(--transition);
+}
+.timeline-photo:hover{opacity:.92}
+.timeline-photo img{width:100%;display:block}
+.timeline-memo{
+  font-size:13px;color:var(--text-secondary);margin-bottom:6px;
+  padding:8px 10px;background:var(--bg-input);border-radius:6px;
+  font-style:italic;line-height:1.6;
+}
+.timeline-reflection{
+  font-size:13px;color:var(--brown-dark);margin-bottom:6px;
+  padding:8px 10px;background:rgba(212,160,23,.08);
+  border-left:3px solid var(--gold);border-radius:0 6px 6px 0;
+  line-height:1.6;
+}
+.timeline-actions{
+  display:flex;gap:4px;justify-content:flex-end;margin-top:6px;
+}
+.timeline-actions button{
+  background:none;padding:6px 10px;font-size:12px;color:var(--text-secondary);
+  border-radius:14px;transition:var(--transition);
+  display:flex;align-items:center;gap:3px;
+}
+.timeline-actions button:hover{background:var(--bg-input);color:var(--brown)}
+.timeline-actions button.danger:hover{color:var(--red)}
+/* ========== Modal ========== */
+.modal-overlay{
+  display:none;position:fixed;inset:0;z-index:200;
+  background:rgba(60,47,40,.5);backdrop-filter:blur(2px);
+  align-items:flex-end;justify-content:center;
+}
+.modal-overlay.active{display:flex}
+.modal{
+  background:var(--bg-light);border-radius:20px 20px 0 0;
+  width:100%;max-width:var(--max-width);max-height:85vh;
+  overflow-y:auto;padding:24px 20px 32px;
+  animation:slideUp .3s ease;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal h2{
+  font-size:18px;font-weight:700;color:var(--brown-dark);
+  margin-bottom:20px;text-align:center;
+}
+.form-group{margin-bottom:16px}
+.form-group label{
+  display:block;font-size:13px;font-weight:600;color:var(--text-secondary);
+  margin-bottom:6px;font-family:var(--font-sans);
+}
+.form-group input,.form-group textarea,.form-group select{
+  width:100%;padding:10px 14px;border-radius:var(--radius-sm);
+  background:var(--bg-input);color:var(--text);font-size:14px;
+  border:1.5px solid transparent;transition:var(--transition);
+}
+.form-group input:focus,.form-group textarea:focus{
+  border-color:var(--brown);background:var(--bg-light);
+}
+.form-row{display:flex;gap:12px}
+.form-row .form-group{flex:1}
+.cover-upload{
+  width:100%;padding:20px;border:2px dashed var(--text-muted);
+  border-radius:var(--radius-sm);text-align:center;cursor:pointer;
+  color:var(--text-muted);font-size:13px;transition:var(--transition);
+  background:var(--bg-input);
+}
+.cover-upload:hover{border-color:var(--brown);color:var(--brown)}
+.cover-upload.has-cover{padding:0;border-style:solid}
+.cover-upload.has-cover img{width:100%;max-height:160px;object-fit:cover;border-radius:6px}
+.modal-actions{display:flex;gap:10px;margin-top:20px}
+.modal-actions button{
+  flex:1;padding:12px;border-radius:24px;font-size:14px;font-weight:600;
+  transition:var(--transition);
+}
+.btn-primary{background:var(--brown);color:#fff}
+.btn-primary:hover{background:var(--brown-dark)}
+.btn-secondary{background:var(--bg-input);color:var(--text)}
+.btn-secondary:hover{background:#E8DCC8}
+.btn-danger{background:var(--red);color:#fff}
+.btn-danger:hover{opacity:.9}
+/* ========== Photo Upload Preview ========== */
+.upload-preview-header{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:16px;
+}
+.upload-preview-header span{font-size:14px;color:var(--text-secondary);font-family:var(--font-sans)}
+.preview-area{text-align:center;margin-bottom:16px}
+.preview-area img{
+  max-width:100%;max-height:50vh;border-radius:var(--radius-sm);
+  box-shadow:var(--shadow);margin:0 auto;
+}
+.preview-controls{
+  display:flex;justify-content:center;gap:12px;margin-bottom:20px;
+}
+.preview-controls button{
+  padding:10px 20px;border-radius:20px;background:var(--bg-input);
+  font-size:13px;color:var(--brown);transition:var(--transition);
+}
+.preview-controls button:hover{background:var(--brown);color:#fff}
+.photo-info-fields{
+  max-height:35vh;overflow-y:auto;
+}
+/* ========== Photo Info Card ========== */
+.photo-info-card{
+  background:var(--bg-input);border-radius:var(--radius-sm);padding:14px;
+  margin-bottom:12px;
+}
+.photo-info-card .pic-label{
+  font-size:12px;color:var(--text-muted);margin-bottom:8px;font-family:var(--font-sans)
+}
+.photo-info-card textarea{
+  width:100%;padding:8px 10px;border-radius:6px;background:#fff;
+  font-size:13px;resize:vertical;min-height:50px;border:1.5px solid transparent;
+}
+.photo-info-card textarea:focus{border-color:var(--brown)}
+.photo-info-card textarea+label{margin-top:10px;display:block}
+/* ========== Calendar ========== */
+.calendar-section{margin-bottom:16px}
+.calendar-toggle{
+  width:100%;padding:12px 16px;background:var(--bg-card);border-radius:var(--radius);
+  font-size:14px;font-weight:600;color:var(--brown);
+  display:flex;align-items:center;justify-content:space-between;
+  box-shadow:var(--shadow);transition:var(--transition);
+}
+.calendar-toggle:hover{box-shadow:var(--shadow-lg)}
+.calendar-toggle .arrow{font-size:12px;transition:var(--transition)}
+.calendar-toggle .arrow.open{transform:rotate(180deg)}
+.calendar-body{display:none;margin-top:12px}
+.calendar-body.open{display:block;animation:fadeIn .25s ease}
+.calendar-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-bottom:12px;
+}
+.calendar-nav button{
+  background:var(--bg-input);width:32px;height:32px;border-radius:50%;
+  font-size:16px;display:flex;align-items:center;justify-content:center;
+  color:var(--brown);transition:var(--transition);
+}
+.calendar-nav button:hover{background:var(--brown);color:#fff}
+.calendar-nav .month-label{font-size:15px;font-weight:600;color:var(--brown-dark)}
+.calendar-grid{
+  display:grid;grid-template-columns:repeat(7,1fr);gap:4px;
+  text-align:center;
+}
+.calendar-grid .day-header{
+  font-size:11px;color:var(--text-muted);padding:4px 0;font-family:var(--font-sans)
+}
+.calendar-grid .day-cell{
+  aspect-ratio:1;display:flex;align-items:center;justify-content:center;
+  font-size:13px;border-radius:50%;position:relative;font-family:var(--font-sans);
+  transition:var(--transition);
+}
+.calendar-grid .day-cell.other-month{color:var(--text-muted);opacity:.4}
+.calendar-grid .day-cell.has-read{
+  cursor:pointer;font-weight:600;color:var(--brown-dark)
+}
+.calendar-grid .day-cell.has-read::after{
+  content:'';position:absolute;bottom:3px;width:5px;height:5px;
+  border-radius:50%;background:var(--gold);
+}
+.calendar-grid .day-cell.has-read:hover{background:var(--bg-input)}
+.calendar-grid .day-cell.today{background:var(--brown);color:#fff}
+.calendar-day-detail{
+  margin-top:12px;padding:14px;background:var(--bg-card);
+  border-radius:var(--radius);box-shadow:var(--shadow);display:none;
+}
+.calendar-day-detail.active{display:block}
+.calendar-day-detail h4{font-size:14px;color:var(--brown-dark);margin-bottom:8px}
+.calendar-day-detail .day-book-item{
+  font-size:13px;color:var(--text-secondary);padding:4px 0;
+  border-bottom:1px solid rgba(92,64,51,.06);
+}
+.calendar-day-detail .day-book-item:last-child{border-bottom:none}
+/* ========== Backup Section ========== */
+.settings-section{margin-top:16px;padding-top:16px;border-top:1px solid rgba(92,64,51,.08)}
+.settings-section h3{
+  font-size:14px;font-weight:600;color:var(--text-secondary);
+  margin-bottom:12px;font-family:var(--font-sans)
+}
+.settings-btns{display:flex;gap:10px;flex-wrap:wrap}
+.settings-btns button{
+  padding:10px 18px;border-radius:20px;font-size:13px;
+  background:var(--bg-input);color:var(--brown);transition:var(--transition);
+}
+.settings-btns button:hover{background:var(--brown);color:#fff}
+.backup-options{margin-top:12px}
+.backup-options label{font-size:13px;color:var(--text-secondary);margin-right:16px;cursor:pointer}
+.backup-options input[type="radio"]{margin-right:4px}
+/* ========== Full Image ========== */
+.full-img-overlay{
+  display:none;position:fixed;inset:0;z-index:300;
+  background:rgba(0,0,0,.92);align-items:center;justify-content:center
+}
+.full-img-overlay.active{display:flex}
+.full-img-overlay img{max-width:95vw;max-height:95vh;border-radius:8px}
+.full-img-close{
+  position:absolute;top:16px;right:16px;width:36px;height:36px;
+  background:rgba(255,255,255,.15);border-radius:50%;color:#fff;
+  font-size:20px;display:flex;align-items:center;justify-content:center;
+}
+/* ========== Toast ========== */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:400;
+  background:var(--brown-dark);color:#fff;padding:10px 24px;
+  border-radius:20px;font-size:13px;font-family:var(--font-sans);
+  box-shadow:0 4px 16px rgba(0,0,0,.2);
+  animation:toastIn .3s ease,toastOut .3s ease 2.2s forwards;
+  pointer-events:none;
+}
+@keyframes toastIn{from{opacity:0;transform:translateX(-50%) translateY(-10px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes toastOut{from{opacity:1}to{opacity:0}}
+/* ========== Delete Confirm ========== */
+.confirm-text{
+  text-align:center;color:var(--red);font-size:14px;margin-bottom:12px
+}
+#delete-confirm-input{
+  width:100%;padding:10px 14px;border-radius:var(--radius-sm);
+  background:var(--bg-input);font-size:14px;text-align:center;
+  border:1.5px solid var(--red);
+}
+/* ========== Responsive ========== */
+@media(min-width:600px){
+  .modal{border-radius:20px;margin:auto;max-height:90vh}
+  .modal-overlay{align-items:center}
+}
+@media(max-width:380px){
+  .stats-row{grid-template-columns:1fr 1fr;gap:8px}
+  .stat-card{padding:10px 12px}
+  .stat-card .stat-num{font-size:22px}
+}
+/* ========== Sync Status ========== */
+#sync-status-btn.synced{background:#E8F0E8;color:var(--green)}
+#sync-status-btn.syncing{background:#F5EDE0;color:var(--gold);animation:pulse 1.5s ease-in-out infinite}
+#sync-status-btn.error{background:#FDECEC;color:var(--red)}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+/* ========== Scrollbar ========== */
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--text-muted);border-radius:2px}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- 首页视图 -->
+  <div id="view-home" class="view active">
+    <div class="app-header">
+      <h1>📖 阅读摘抄</h1>
+      <div class="header-actions">
+        <button class="icon-btn" id="sync-status-btn" onclick="GIST_SYNC.syncNow()" title="同步状态">☁️</button>
+        <button class="icon-btn" onclick="showSettings()" title="数据管理">⚙️</button>
+      </div>
+    </div>
+    <div style="padding:16px">
+      <div class="stats-row" id="stats-cards"></div>
+      <div class="calendar-section" id="calendar-section"></div>
+      <div class="search-wrap">
+        <input class="search-input" id="search-input" type="text" placeholder="🔍 搜索书名..." oninput="renderBookList()">
+      </div>
+      <div class="book-list" id="book-list"></div>
+      <div class="empty-state" id="empty-state" style="display:none">
+        <div class="empty-icon">📚</div>
+        <p>还没有添加书籍<br>点击下方按钮开始记录吧</p>
+      </div>
+    </div>
+    <button class="fab" onclick="showAddBook()" title="添加新书">+</button>
+  </div>
+
+  <!-- 书籍详情视图 -->
+  <div id="view-detail" class="view">
+    <div class="app-header">
+      <button class="back-btn" onclick="goHome()">← <span>书库</span></button>
+      <button class="icon-btn" onclick="editCurrentBook()" title="编辑">✎</button>
+    </div>
+    <div style="padding:0 16px 80px">
+      <div class="book-detail-header" id="detail-header"></div>
+      <div class="review-section" id="review-section"></div>
+      <div id="detail-photo-actions" style="text-align:center;margin-bottom:16px">
+        <button class="btn-primary" style="padding:10px 24px;border-radius:24px;font-size:14px" onclick="triggerPhotoUpload()">
+          📷 上传摘抄照片
+        </button>
+        <input type="file" id="photo-file-input" accept="image/*" multiple style="display:none" onchange="handlePhotoSelect(event)">
+      </div>
+      <div class="timeline" id="timeline"></div>
+      <div class="empty-state" id="timeline-empty" style="display:none">
+        <div class="empty-icon">📷</div>
+        <p>还没有摘抄记录<br>点击上方按钮上传第一张照片吧</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 添加/编辑书籍弹窗 -->
+<div class="modal-overlay" id="modal-book">
+  <div class="modal">
+    <h2 id="modal-book-title">添加新书</h2>
+    <input type="hidden" id="book-edit-id">
+    <div class="form-group">
+      <label>书名 *</label>
+      <input type="text" id="book-title" placeholder="输入书名" maxlength="100">
+    </div>
+    <div class="form-group">
+      <label>作者</label>
+      <input type="text" id="book-author" placeholder="输入作者" maxlength="100">
+    </div>
+    <div class="form-group">
+      <label>封面（可选）</label>
+      <div class="cover-upload" id="cover-upload" onclick="document.getElementById('cover-file-input').click()">
+        点击上传封面图片
+      </div>
+      <input type="file" id="cover-file-input" accept="image/*" style="display:none" onchange="handleCoverSelect(event)">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>开始日期 *</label>
+        <input type="date" id="book-start-date">
+      </div>
+      <div class="form-group">
+        <label>结束日期</label>
+        <input type="date" id="book-end-date">
+      </div>
+    </div>
+    <p style="font-size:11px;color:var(--text-muted)">结束日期留空表示"在读"</p>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-book')">取消</button>
+      <button class="btn-primary" onclick="saveBook()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 照片上传预览弹窗 -->
+<div class="modal-overlay" id="modal-upload">
+  <div class="modal">
+    <h2>上传摘抄照片</h2>
+    <div class="upload-preview-header">
+      <span id="upload-count">共 0 张</span>
+      <button class="btn-secondary" style="padding:6px 14px;border-radius:14px;font-size:12px" onclick="closeModal('modal-upload')">关闭</button>
+    </div>
+    <div class="preview-area" id="preview-area"></div>
+    <div class="preview-controls" id="preview-controls"></div>
+    <div class="photo-info-fields" id="photo-info-fields"></div>
+    <div class="modal-actions">
+      <button class="btn-primary" onclick="confirmUpload()">确认上传全部</button>
+    </div>
+  </div>
+</div>
+
+<!-- 照片编辑弹窗 -->
+<div class="modal-overlay" id="modal-photo-edit">
+  <div class="modal">
+    <h2>编辑摘抄</h2>
+    <div class="form-group">
+      <label>备注（如页码、主题）</label>
+      <textarea id="edit-photo-memo" rows="3" placeholder="添加备注..."></textarea>
+    </div>
+    <div class="form-group">
+      <label>阅读感受</label>
+      <textarea id="edit-photo-reflection" rows="4" placeholder="写写感受（可选）..."></textarea>
+    </div>
+    <input type="hidden" id="edit-photo-id">
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-photo-edit')">取消</button>
+      <button class="btn-primary" onclick="savePhotoEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 删除确认弹窗 -->
+<div class="modal-overlay" id="modal-delete">
+  <div class="modal">
+    <h2 style="color:var(--red)">⚠️ 删除书籍</h2>
+    <p class="confirm-text">此操作将删除该书籍及所有摘抄照片，不可恢复。<br>请输入 <strong>"确认删除"</strong> 以继续：</p>
+    <input type="text" id="delete-confirm-input" placeholder="确认删除" autocomplete="off">
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-delete')">取消</button>
+      <button class="btn-danger" id="delete-confirm-btn" disabled onclick="confirmDeleteBook()">确认删除</button>
+    </div>
+  </div>
+</div>
+
+<!-- 备份恢复弹窗 -->
+<div class="modal-overlay" id="modal-settings">
+  <div class="modal">
+    <h2>数据管理</h2>
+    <div class="settings-section">
+      <h3>☁️ GitHub 同步</h3>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">通过 GitHub Gist 实现手机和电脑数据自动同步</p>
+      <div class="form-group" style="margin-bottom:10px">
+        <label>GitHub Token</label>
+        <div style="display:flex;gap:8px">
+          <input type="password" id="gh-token-input" placeholder="ghp_..." style="flex:1;padding:10px 14px;border-radius:8px;background:var(--bg-input);border:1.5px solid transparent;font-size:13px;font-family:monospace" onfocus="this.style.borderColor='var(--brown)'" onblur="this.style.borderColor='transparent'">
+          <button onclick="toggleTokenVisibility()" style="background:var(--bg-input);padding:10px;border-radius:8px;font-size:13px;color:var(--brown)">👁</button>
+        </div>
+      </div>
+      <div class="settings-btns">
+        <button onclick="saveToken()">💾 保存 Token</button>
+        <button onclick="GIST_SYNC.syncNow()">🔄 立即同步</button>
+        <button onclick="resetSync()">🔗 重新绑定</button>
+      </div>
+      <p style="font-size:11px;color:var(--text-muted);margin-top:8px" id="sync-info">加载中...</p>
+    </div>
+    <div class="settings-section">
+      <h3>备份数据</h3>
+      <div class="settings-btns">
+        <button onclick="exportData()">📥 导出备份文件</button>
+      </div>
+    </div>
+    <div class="settings-section">
+      <h3>恢复数据</h3>
+      <p style="font-size:12px;color:var(--text-muted);margin-bottom:8px">从备份文件恢复数据</p>
+      <div class="backup-options" id="backup-options">
+        <label><input type="radio" name="restore-mode" value="merge" checked> 合并（保留现有数据）</label>
+        <label><input type="radio" name="restore-mode" value="overwrite"> 覆盖（替换所有数据）</label>
+      </div>
+      <div class="settings-btns" style="margin-top:8px">
+        <button onclick="document.getElementById('restore-file-input').click()">📤 选择备份文件恢复</button>
+        <input type="file" id="restore-file-input" accept=".json" style="display:none" onchange="handleRestoreSelect(event)">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeModal('modal-settings')">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- 全屏大图 -->
+<div class="full-img-overlay" id="full-img-overlay" onclick="closeFullImage()">
+  <img id="full-img" src="" alt="摘抄照片">
+  <button class="full-img-close">✕</button>
+</div>
+
+<!-- Toast 容器 -->
+<div id="toast-container"></div>
+
+<script>
+/* ===================================================================
+   IndexedDB 存储层
+   =================================================================== */
+const DB_NAME = 'ReadingJournalDB';
+const DB_VERSION = 1;
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const db = e.target.result;
+      if (!db.objectStoreNames.contains('books')) {
+        const bookStore = db.createObjectStore('books', { keyPath: 'id' });
+        bookStore.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+      if (!db.objectStoreNames.contains('photos')) {
+        const photoStore = db.createObjectStore('photos', { keyPath: 'id' });
+        photoStore.createIndex('bookId', 'bookId', { unique: false });
+        photoStore.createIndex('uploadedAt', 'uploadedAt', { unique: false });
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbPut(storeName, obj) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put(obj);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbGetAll(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).getAll();
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbGet(storeName, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).get(id);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbDelete(storeName, id) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).delete(id);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+function dbGetByIndex(storeName, indexName, value) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readonly');
+    const req = tx.objectStore(storeName).index(indexName).getAll(value);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbClear(storeName) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).clear();
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* ===================================================================
+   工具函数
+   =================================================================== */
+function genId() { return Date.now().toString(36) + Math.random().toString(36).substr(2, 9); }
+
+function formatDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function formatDateTime(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr);
+  return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+function getDateOnly(iso) {
+  if (!iso) return '';
+  return iso.split('T')[0];
+}
+
+function showToast(msg) {
+  const container = document.getElementById('toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 2600);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+/* ===================================================================
+   图片处理
+   =================================================================== */
+function compressImage(file, rotation = 0) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1920;
+        let w = img.width, h = img.height;
+        if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+        const canvas = document.createElement('canvas');
+        canvas.width = (rotation === 90 || rotation === 270) ? h : w;
+        canvas.height = (rotation === 90 || rotation === 270) ? w : h;
+        const ctx = canvas.getContext('2d');
+        ctx.translate(canvas.width/2, canvas.height/2);
+        ctx.rotate(rotation * Math.PI / 180);
+        ctx.drawImage(img, -w/2, -h/2, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.8));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ===================================================================
+   上传预览状态
+   =================================================================== */
+let uploadFiles = [];
+let uploadPreviews = []; // { base64, rotation, memo, reflection }
+let currentPreviewIdx = 0;
+
+function triggerPhotoUpload() {
+  document.getElementById('photo-file-input').click();
+}
+
+async function handlePhotoSelect(e) {
+  const files = Array.from(e.target.files);
+  if (!files.length) return;
+  uploadFiles = files;
+  uploadPreviews = [];
+  for (const f of files) {
+    const b64 = await compressImage(f, 0);
+    uploadPreviews.push({ base64: b64, rotation: 0, memo: '', reflection: '' });
+  }
+  currentPreviewIdx = 0;
+  renderUploadPreview();
+  openModal('modal-upload');
+  e.target.value = '';
+}
+
+function renderUploadPreview() {
+  document.getElementById('upload-count').textContent = `共 ${uploadPreviews.length} 张`;
+  const area = document.getElementById('preview-area');
+  const controls = document.getElementById('preview-controls');
+  const infoFields = document.getElementById('photo-info-fields');
+
+  if (uploadPreviews.length === 0) {
+    area.innerHTML = '<p style="color:var(--text-muted)">无照片</p>';
+    controls.innerHTML = '';
+    infoFields.innerHTML = '';
+    return;
+  }
+
+  const p = uploadPreviews[currentPreviewIdx];
+  area.innerHTML = `<img src="${p.base64}" alt="预览" style="max-width:100%;max-height:50vh;border-radius:8px;box-shadow:var(--shadow)">`;
+
+  controls.innerHTML = `
+    ${uploadPreviews.length > 1 ? `
+      <button onclick="prevPreview()">◀ 上一张</button>
+      <span style="display:flex;align-items:center;font-size:13px;color:var(--text-secondary);font-family:var(--font-sans)">${currentPreviewIdx+1}/${uploadPreviews.length}</span>
+      <button onclick="nextPreview()">下一张 ▶</button>
+    ` : ''}
+    <button onclick="rotatePreview()" title="旋转90°">↻ 旋转</button>
+  `;
+
+  infoFields.innerHTML = uploadPreviews.map((up, i) => `
+    <div class="photo-info-card" style="${i !== currentPreviewIdx ? 'opacity:.5' : ''}">
+      <div class="pic-label">📷 第 ${i+1} 张</div>
+      <textarea placeholder="备注（页码、主题等）" onchange="uploadPreviews[${i}].memo=this.value">${escapeHtml(up.memo)}</textarea>
+      <label style="display:block;font-size:12px;color:var(--text-muted);margin-top:8px">阅读感受（可选）</label>
+      <textarea placeholder="写写感受..." onchange="uploadPreviews[${i}].reflection=this.value">${escapeHtml(up.reflection)}</textarea>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+function prevPreview() {
+  if (currentPreviewIdx > 0) { currentPreviewIdx--; renderUploadPreview(); }
+}
+function nextPreview() {
+  if (currentPreviewIdx < uploadPreviews.length - 1) { currentPreviewIdx++; renderUploadPreview(); }
+}
+function rotatePreview() {
+  uploadPreviews[currentPreviewIdx].rotation = (uploadPreviews[currentPreviewIdx].rotation + 90) % 360;
+  compressImage(uploadFiles[currentPreviewIdx], uploadPreviews[currentPreviewIdx].rotation).then(b64 => {
+    uploadPreviews[currentPreviewIdx].base64 = b64;
+    renderUploadPreview();
+  });
+}
+
+async function confirmUpload() {
+  const bookId = currentBookId;
+  if (!bookId) { showToast('请先选择书籍'); return; }
+  const now = new Date().toISOString();
+  const count = uploadPreviews.length;
+  for (const up of uploadPreviews) {
+    await dbPut('photos', {
+      id: genId(),
+      bookId,
+      image: up.base64,
+      memo: up.memo.trim(),
+      reflection: up.reflection.trim(),
+      rotation: up.rotation,
+      uploadedAt: now
+    });
+  }
+  await updateBookTimestamp(bookId);
+  closeModal('modal-upload');
+  uploadFiles = [];
+  uploadPreviews = [];
+  showToast(`已上传 ${count} 张照片`);
+  renderBookDetail(bookId);
+  GIST_SYNC.scheduleSync();
+}
+
+async function updateBookTimestamp(bookId) {
+  const book = await dbGet('books', bookId);
+  if (book) {
+    book.updatedAt = new Date().toISOString();
+    await dbPut('books', book);
+  }
+}
+
+/* ===================================================================
+   书籍管理
+   =================================================================== */
+async function showAddBook() {
+  document.getElementById('modal-book-title').textContent = '添加新书';
+  document.getElementById('book-edit-id').value = '';
+  document.getElementById('book-title').value = '';
+  document.getElementById('book-author').value = '';
+  document.getElementById('book-start-date').value = '';
+  document.getElementById('book-end-date').value = '';
+  resetCoverUpload();
+  openModal('modal-book');
+}
+
+function resetCoverUpload() {
+  const el = document.getElementById('cover-upload');
+  el.className = 'cover-upload';
+  el.innerHTML = '点击上传封面图片';
+  el.dataset.coverData = '';
+}
+
+let tempCoverData = '';
+
+function handleCoverSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    const img = new Image();
+    img.onload = () => {
+      const maxW = 400;
+      let w = img.width, h = img.height;
+      if (w > maxW) { h = Math.round(h * maxW / w); w = maxW; }
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+      const b64 = canvas.toDataURL('image/jpeg', 0.7);
+      tempCoverData = b64;
+      const el = document.getElementById('cover-upload');
+      el.className = 'cover-upload has-cover';
+      el.innerHTML = `<img src="${b64}" alt="封面预览">`;
+      el.dataset.coverData = b64;
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+}
+
+async function saveBook() {
+  const title = document.getElementById('book-title').value.trim();
+  const bookAuthor = document.getElementById('book-author').value.trim();
+  const startDate = document.getElementById('book-start-date').value;
+  const endDate = document.getElementById('book-end-date').value;
+  if (!title) { showToast('请输入书名'); return; }
+  if (!startDate) { showToast('请选择开始日期'); return; }
+
+  const editId = document.getElementById('book-edit-id').value;
+  const now = new Date().toISOString();
+  let book;
+
+  if (editId) {
+    book = await dbGet('books', editId);
+    if (!book) { showToast('书籍不存在'); return; }
+    book.title = title;
+    book.author = bookAuthor || null;
+    book.startDate = startDate;
+    book.endDate = endDate || null;
+    book.updatedAt = now;
+    if (tempCoverData) book.cover = tempCoverData;
+  } else {
+    book = {
+      id: genId(),
+      title,
+      author: bookAuthor || null,
+      cover: tempCoverData || null,
+      startDate,
+      endDate: endDate || null,
+      bookReview: '',
+      color: ['#5C4033','#2E5A3B','#8B7355','#D4A017','#3E2723'][Math.floor(Math.random()*5)],
+      createdAt: now,
+      updatedAt: now
+    };
+  }
+
+  await dbPut('books', book);
+  closeModal('modal-book');
+  tempCoverData = '';
+  resetCoverUpload();
+  showToast(editId ? '书籍已更新' : '新书已添加');
+  await renderBookList();
+  await renderStatsAndCalendar();
+  GIST_SYNC.scheduleSync();
+}
+
+let currentBookId = null;
+let pendingDeleteBookId = null;
+
+async function openBookDetail(bookId) {
+  currentBookId = bookId;
+  document.getElementById('view-home').classList.remove('active');
+  document.getElementById('view-detail').classList.add('active');
+  await renderBookDetail(bookId);
+}
+
+function goHome() {
+  currentBookId = null;
+  document.getElementById('view-detail').classList.remove('active');
+  document.getElementById('view-home').classList.add('active');
+  renderBookList();
+  renderStatsAndCalendar();
+}
+
+async function editCurrentBook() {
+  if (!currentBookId) return;
+  const book = await dbGet('books', currentBookId);
+  if (!book) return;
+  document.getElementById('modal-book-title').textContent = '编辑书籍';
+  document.getElementById('book-edit-id').value = book.id;
+  document.getElementById('book-title').value = book.title;
+  document.getElementById('book-author').value = book.author || '';
+  document.getElementById('book-start-date').value = book.startDate || '';
+  document.getElementById('book-end-date').value = book.endDate || '';
+  tempCoverData = book.cover || '';
+  const coverEl = document.getElementById('cover-upload');
+  if (book.cover) {
+    coverEl.className = 'cover-upload has-cover';
+    coverEl.innerHTML = `<img src="${book.cover}" alt="封面预览">`;
+    coverEl.dataset.coverData = book.cover;
+  } else {
+    resetCoverUpload();
+  }
+  openModal('modal-book');
+}
+
+async function promptDeleteBook(bookId) {
+  pendingDeleteBookId = bookId;
+  document.getElementById('delete-confirm-input').value = '';
+  document.getElementById('delete-confirm-btn').disabled = true;
+  openModal('modal-delete');
+}
+
+async function confirmDeleteBook() {
+  if (!pendingDeleteBookId) return;
+  const photos = await dbGetByIndex('photos', 'bookId', pendingDeleteBookId);
+  for (const p of photos) await dbDelete('photos', p.id);
+  await dbDelete('books', pendingDeleteBookId);
+  closeModal('modal-delete');
+  showToast('书籍已删除');
+  if (currentBookId === pendingDeleteBookId) {
+    currentBookId = null;
+    goHome();
+  } else {
+    await renderBookList();
+    await renderStatsAndCalendar();
+  }
+  pendingDeleteBookId = null;
+  GIST_SYNC.scheduleSync();
+}
+
+document.getElementById('delete-confirm-input').addEventListener('input', function() {
+  document.getElementById('delete-confirm-btn').disabled = this.value !== '确认删除';
+});
+
+/* ===================================================================
+   书籍列表渲染
+   =================================================================== */
+async function renderBookList() {
+  const books = await dbGetAll('books');
+  const photos = await dbGetAll('photos');
+  const searchTerm = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+
+  let filtered = books;
+  if (searchTerm) {
+    filtered = books.filter(b => b.title.toLowerCase().includes(searchTerm) || (b.author && b.author.toLowerCase().includes(searchTerm)));
+  }
+  filtered.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+
+  const listEl = document.getElementById('book-list');
+  const emptyEl = document.getElementById('empty-state');
+
+  if (filtered.length === 0) {
+    listEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+    if (searchTerm) {
+      emptyEl.innerHTML = '<div class="empty-icon">🔍</div><p>没有匹配的书籍</p>';
+    } else {
+      emptyEl.innerHTML = '<div class="empty-icon">📚</div><p>还没有添加书籍<br>点击下方按钮开始记录吧</p>';
+    }
+    return;
+  }
+  emptyEl.style.display = 'none';
+
+  listEl.innerHTML = filtered.map(b => {
+    const photoCount = photos.filter(p => p.bookId === b.id).length;
+    const isDone = !!b.endDate;
+    return `
+      <div class="book-card" onclick="openBookDetail('${b.id}')">
+        <div class="book-cover">
+          ${b.cover ? `<img src="${b.cover}" alt="${escapeHtml(b.title)}" onerror="this.style.display='none';this.parentElement.textContent='📖'">` : '📖'}
+        </div>
+        <div class="book-info">
+          <div class="book-title">${escapeHtml(b.title)}</div>
+          ${b.author ? `<div style="font-size:12px;color:var(--text-secondary);font-family:var(--font-sans);margin-top:2px">${escapeHtml(b.author)} 著</div>` : ''}
+          <div class="book-meta">
+            <span>${formatDate(b.startDate)} ${b.endDate ? '~ '+formatDate(b.endDate) : '~ 在读'}</span>
+            <span>📷 ${photoCount}</span>
+            ${isDone ? '<span class="book-status done">已读完</span>' : '<span class="book-status reading">在读</span>'}
+          </div>
+        </div>
+        <div class="book-arrow">›</div>
+      </div>`;
+  }).join('');
+}
+
+/* ===================================================================
+   书籍详情
+   =================================================================== */
+async function renderBookDetail(bookId) {
+  const book = await dbGet('books', bookId);
+  if (!book) { goHome(); return; }
+  const photos = await dbGetByIndex('photos', 'bookId', bookId);
+  photos.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+
+  // Header
+  document.getElementById('detail-header').innerHTML = `
+    <div class="detail-cover">
+      ${book.cover ? `<img src="${book.cover}" alt="${escapeHtml(book.title)}" onerror="this.style.display='none';this.parentElement.textContent='📖'">` : '📖'}
+    </div>
+    <div class="detail-title">${escapeHtml(book.title)}</div>
+    ${book.author ? `<div style="font-size:14px;color:var(--text-secondary);margin-top:4px;font-family:var(--font-sans)">${escapeHtml(book.author)} 著</div>` : ''}
+    <div class="detail-meta">
+      ${formatDate(book.startDate)} ~ ${book.endDate ? formatDate(book.endDate) : '在读'} · ${photos.length} 张摘抄
+    </div>
+  `;
+
+  // Book review
+  document.getElementById('review-section').innerHTML = `
+    <button class="review-toggle" onclick="toggleReview(this)" id="review-toggle-btn">
+      整本书读后感 ${book.bookReview ? '📝' : ''}
+      <span class="arrow">▼</span>
+    </button>
+    <div class="review-body" id="review-body">
+      <textarea id="book-review-text" placeholder="读完这本书，你想说些什么...">${escapeHtml(book.bookReview || '')}</textarea>
+      <button class="save-btn" onclick="saveBookReview('${book.id}')">保存读后感</button>
+    </div>
+  `;
+  if (book.bookReview) {
+    document.getElementById('review-body').classList.add('open');
+    document.querySelector('#review-toggle-btn .arrow').classList.add('open');
+  }
+
+  // Timeline
+  const timelineEl = document.getElementById('timeline');
+  const emptyEl = document.getElementById('timeline-empty');
+  if (photos.length === 0) {
+    timelineEl.innerHTML = '';
+    emptyEl.style.display = 'block';
+  } else {
+    emptyEl.style.display = 'none';
+    timelineEl.innerHTML = photos.map(p => `
+      <div class="timeline-item">
+        <div class="timeline-date">${formatDateTime(p.uploadedAt)}</div>
+        ${p.image ? `<div class="timeline-photo" onclick="viewFullImage('${p.id}')"><img src="${p.image}" alt="摘抄" loading="lazy" onerror="this.parentElement.innerHTML='<p style=\\'padding:20px;text-align:center;color:var(--text-muted)\\'>图片加载失败</p>'"></div>` : ''}
+        ${p.memo ? `<div class="timeline-memo">${escapeHtml(p.memo)}</div>` : ''}
+        ${p.reflection ? `<div class="timeline-reflection">💭 ${escapeHtml(p.reflection)}</div>` : ''}
+        <div class="timeline-actions">
+          <button onclick="rotateTimelinePhoto('${p.id}')">↻ 旋转</button>
+          <button onclick="editPhotoMemo('${p.id}')">✎ 编辑</button>
+          <button class="danger" onclick="deletePhoto('${p.id}','${bookId}')">🗑 删除</button>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function toggleReview(btn) {
+  const body = document.getElementById('review-body');
+  const arrow = btn.querySelector('.arrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+async function saveBookReview(bookId) {
+  const text = document.getElementById('book-review-text').value.trim();
+  const book = await dbGet('books', bookId);
+  if (book) {
+    book.bookReview = text;
+    book.updatedAt = new Date().toISOString();
+    await dbPut('books', book);
+    showToast('读后感已保存');
+    renderBookDetail(bookId);
+    GIST_SYNC.scheduleSync();
+  }
+}
+
+/* ===================================================================
+   照片操作
+   =================================================================== */
+async function rotateTimelinePhoto(photoId) {
+  const photo = await dbGet('photos', photoId);
+  if (!photo || !photo.image) return;
+  // Create a new canvas to rotate the existing base64 image
+  const img = new Image();
+  img.onload = async () => {
+    const rot = ((photo.rotation || 0) + 90) % 360;
+    const canvas = document.createElement('canvas');
+    if (rot === 90 || rot === 270) { canvas.width = img.height; canvas.height = img.width; }
+    else { canvas.width = img.width; canvas.height = img.height; }
+    const ctx = canvas.getContext('2d');
+    ctx.translate(canvas.width/2, canvas.height/2);
+    ctx.rotate(rot * Math.PI / 180);
+    ctx.drawImage(img, -img.width/2, -img.height/2);
+    photo.image = canvas.toDataURL('image/jpeg', 0.85);
+    photo.rotation = rot;
+    await dbPut('photos', photo);
+    if (currentBookId) renderBookDetail(currentBookId);
+    GIST_SYNC.scheduleSync();
+  };
+  img.src = photo.image;
+}
+
+async function editPhotoMemo(photoId) {
+  const photo = await dbGet('photos', photoId);
+  if (!photo) return;
+  document.getElementById('edit-photo-id').value = photoId;
+  document.getElementById('edit-photo-memo').value = photo.memo || '';
+  document.getElementById('edit-photo-reflection').value = photo.reflection || '';
+  openModal('modal-photo-edit');
+}
+
+async function savePhotoEdit() {
+  const photoId = document.getElementById('edit-photo-id').value;
+  const memo = document.getElementById('edit-photo-memo').value.trim();
+  const reflection = document.getElementById('edit-photo-reflection').value.trim();
+  const photo = await dbGet('photos', photoId);
+  if (photo) {
+    photo.memo = memo;
+    photo.reflection = reflection;
+    await dbPut('photos', photo);
+    closeModal('modal-photo-edit');
+    showToast('摘抄已更新');
+    if (currentBookId) renderBookDetail(currentBookId);
+    GIST_SYNC.scheduleSync();
+  }
+}
+
+async function deletePhoto(photoId, bookId) {
+  if (!confirm('确定删除这张摘抄照片吗？')) return;
+  await dbDelete('photos', photoId);
+  await updateBookTimestamp(bookId);
+  showToast('照片已删除');
+  renderBookDetail(bookId);
+  renderStatsAndCalendar();
+  GIST_SYNC.scheduleSync();
+}
+
+function viewFullImage(photoId) {
+  dbGet('photos', photoId).then(p => {
+    if (p && p.image) {
+      document.getElementById('full-img').src = p.image;
+      document.getElementById('full-img-overlay').classList.add('active');
+    }
+  });
+}
+
+function closeFullImage() {
+  document.getElementById('full-img-overlay').classList.remove('active');
+}
+
+/* ===================================================================
+   统计 & 日历
+   =================================================================== */
+let calendarYear, calendarMonth;
+let calendarSelectedDate = null;
+
+async function renderStatsAndCalendar() {
+  const books = await dbGetAll('books');
+  const photos = await dbGetAll('photos');
+
+  // Stats
+  const totalBooks = books.length;
+  const doneBooks = books.filter(b => !!b.endDate).length;
+
+  // Reading days
+  const readingDays = new Set();
+  books.forEach(b => {
+    if (b.startDate) {
+      let start = new Date(b.startDate);
+      const end = b.endDate ? new Date(b.endDate) : new Date();
+      while (start <= end) {
+        readingDays.add(start.toISOString().split('T')[0]);
+        start.setDate(start.getDate() + 1);
+      }
+    }
+  });
+  photos.forEach(p => {
+    if (p.uploadedAt) readingDays.add(p.uploadedAt.split('T')[0]);
+  });
+
+  const totalDays = readingDays.size;
+  const now = new Date();
+  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+  const thisMonthDays = [...readingDays].filter(d => d >= thisMonthStart).length;
+
+  document.getElementById('stats-cards').innerHTML = `
+    <div class="stat-card"><div class="stat-num">${totalBooks}</div><div class="stat-label">总藏书</div></div>
+    <div class="stat-card"><div class="stat-num">${doneBooks}</div><div class="stat-label">已读完</div></div>
+    <div class="stat-card"><div class="stat-num">${totalDays}</div><div class="stat-label">累计阅读天数</div></div>
+    <div class="stat-card"><div class="stat-num">${thisMonthDays}</div><div class="stat-label">本月阅读天数</div></div>
+  `;
+
+  // Calendar
+  if (!calendarYear) { calendarYear = now.getFullYear(); calendarMonth = now.getMonth() + 1; }
+  renderCalendar(readingDays, books, photos);
+}
+
+function renderCalendar(readingDays, books, photos) {
+  const section = document.getElementById('calendar-section');
+  const year = calendarYear, month = calendarMonth;
+  const monthName = `${year}年${month}月`;
+
+  const firstDay = new Date(year, month - 1, 1);
+  const lastDay = new Date(year, month, 0);
+  const startDow = firstDay.getDay(); // 0=Sun
+  const totalDays = lastDay.getDate();
+
+  const today = new Date().toISOString().split('T')[0];
+
+  let gridHtml = '';
+  // Day headers
+  const dayNames = ['日','一','二','三','四','五','六'];
+  dayNames.forEach(d => { gridHtml += `<div class="day-header">${d}</div>`; });
+
+  // Previous month padding
+  const prevLastDay = new Date(year, month - 1, 0).getDate();
+  for (let i = startDow - 1; i >= 0; i--) {
+    const day = prevLastDay - i;
+    gridHtml += `<div class="day-cell other-month">${day}</div>`;
+  }
+
+  // Current month days
+  for (let d = 1; d <= totalDays; d++) {
+    const dateStr = `${year}-${String(month).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    let cls = 'day-cell';
+    if (readingDays.has(dateStr)) cls += ' has-read';
+    if (dateStr === today) cls += ' today';
+    gridHtml += `<div class="${cls}" data-date="${dateStr}" ${readingDays.has(dateStr) ? `onclick="showDayDetail('${dateStr}')"` : ''}>${d}</div>`;
+  }
+
+  // Next month padding
+  const remaining = 7 - ((startDow + totalDays) % 7);
+  if (remaining < 7) {
+    for (let d = 1; d <= remaining; d++) {
+      gridHtml += `<div class="day-cell other-month">${d}</div>`;
+    }
+  }
+
+  section.innerHTML = `
+    <button class="calendar-toggle" onclick="toggleCalendar(this)">
+      📅 阅读日历 · ${monthName}
+      <span class="arrow" id="cal-arrow">▼</span>
+    </button>
+    <div class="calendar-body" id="calendar-body">
+      <div class="calendar-nav">
+        <button onclick="prevMonth()">◀</button>
+        <span class="month-label">${monthName}</span>
+        <button onclick="nextMonth()">▶</button>
+      </div>
+      <div class="calendar-grid">${gridHtml}</div>
+      <div class="calendar-day-detail" id="calendar-day-detail"></div>
+    </div>
+  `;
+}
+
+function toggleCalendar(btn) {
+  const body = document.getElementById('calendar-body');
+  const arrow = document.getElementById('cal-arrow');
+  body.classList.toggle('open');
+  arrow.classList.toggle('open');
+}
+
+function prevMonth() {
+  if (calendarMonth === 1) { calendarMonth = 12; calendarYear--; }
+  else calendarMonth--;
+  renderStatsAndCalendar();
+}
+function nextMonth() {
+  if (calendarMonth === 12) { calendarMonth = 1; calendarYear++; }
+  else calendarMonth++;
+  renderStatsAndCalendar();
+}
+
+async function showDayDetail(dateStr) {
+  calendarSelectedDate = dateStr;
+  const books = await dbGetAll('books');
+  const photos = await dbGetAll('photos');
+
+  const relevantBooks = books.filter(b => {
+    if (!b.startDate) return false;
+    const d = new Date(dateStr);
+    const start = new Date(b.startDate);
+    const end = b.endDate ? new Date(b.endDate) : new Date();
+    return d >= start && d <= end;
+  });
+
+  const relevantPhotos = photos.filter(p => {
+    return p.uploadedAt && p.uploadedAt.startsWith(dateStr);
+  }).length;
+
+  const detailEl = document.getElementById('calendar-day-detail');
+  if (relevantBooks.length === 0 && relevantPhotos === 0) {
+    detailEl.innerHTML = '<p style="font-size:13px;color:var(--text-muted)">当天无阅读记录</p>';
+  } else {
+    let html = `<h4>📅 ${dateStr}</h4>`;
+    if (relevantBooks.length > 0) {
+      html += '<p style="font-size:12px;color:var(--text-muted);margin-bottom:6px">正在阅读：</p>';
+      html += relevantBooks.map(b => `<div class="day-book-item">📖 ${escapeHtml(b.title)}</div>`).join('');
+    }
+    if (relevantPhotos > 0) {
+      html += `<p style="font-size:12px;color:var(--text-muted);margin-top:8px">摘抄 ${relevantPhotos} 张</p>`;
+    }
+    detailEl.innerHTML = html;
+  }
+  detailEl.classList.add('active');
+}
+
+/* ===================================================================
+   数据备份恢复
+   =================================================================== */
+function showSettings() {
+  GIST_SYNC._refreshSettingsUI();
+  openModal('modal-settings');
+}
+
+async function exportData() {
+  const books = await dbGetAll('books');
+  const photos = await dbGetAll('photos');
+  const data = {
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    books,
+    photos
+  };
+  const json = JSON.stringify(data, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const dateStr = new Date().toISOString().split('T')[0];
+  a.download = `reading-journal-backup-${dateStr}.json`;
+  a.href = url;
+  a.click();
+  URL.revokeObjectURL(url);
+  showToast('备份文件已下载');
+}
+
+async function handleRestoreSelect(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const text = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = reject;
+      reader.readAsText(file);
+    });
+    const data = JSON.parse(text);
+    if (!data.books || !data.photos) throw new Error('无效的备份文件');
+
+    const mode = document.querySelector('input[name="restore-mode"]:checked')?.value || 'merge';
+
+    if (mode === 'overwrite') {
+      if (!confirm('覆盖模式将清空所有现有数据，确定继续吗？')) return;
+      await dbClear('books');
+      await dbClear('photos');
+    }
+
+    for (const book of data.books) {
+      await dbPut('books', book);
+    }
+    for (const photo of data.photos) {
+      await dbPut('photos', photo);
+    }
+
+    showToast(`数据恢复完成（${mode === 'overwrite' ? '覆盖' : '合并'}模式）`);
+    closeModal('modal-settings');
+    await renderBookList();
+    await renderStatsAndCalendar();
+    GIST_SYNC.scheduleSync();
+  } catch (err) {
+    showToast('恢复失败：文件格式不正确');
+    console.error(err);
+  }
+  e.target.value = '';
+}
+
+/* ===================================================================
+   GitHub Gist 同步模块
+   =================================================================== */
+const GIST_SYNC = {
+  _token: null,
+  _gistId: null,
+  _lastSyncAt: null,
+  _syncTimer: null,
+  _isSyncing: false,
+
+  init() {
+    this._token = localStorage.getItem('gh_token') || '';
+    this._gistId = localStorage.getItem('gh_gist_id');
+    this._lastSyncAt = localStorage.getItem('gh_last_sync');
+    this._refreshSettingsUI();
+    updateSyncStatus();
+    // 首次使用：没有 Token 时自动弹出设置面板
+    if (!this._token) {
+      setTimeout(() => showSettings(), 500);
+    }
+  },
+
+  _refreshSettingsUI() {
+    const inp = document.getElementById('gh-token-input');
+    if (inp) inp.value = this._token || '';
+    const info = document.getElementById('sync-info');
+    if (info) {
+      if (this._token && this._gistId) {
+        info.textContent = '✅ 已绑定 Gist' + (this._lastSyncAt ? ' · 上次同步：' + formatDateTime(this._lastSyncAt) : '');
+      } else if (this._token) {
+        info.textContent = '⚠️ 已设置 Token，下次同步时将自动创建 Gist';
+      } else {
+        info.textContent = '请设置 GitHub Token 以启用云同步';
+      }
+    }
+  },
+
+  _ghHeaders() {
+    return {
+      'Authorization': 'token ' + this._token,
+      'Content-Type': 'application/json',
+      'Accept': 'application/vnd.github.v3+json'
+    };
+  },
+
+  async _createGist(data) {
+    const resp = await fetch('https://api.github.com/gists', {
+      method: 'POST',
+      headers: this._ghHeaders(),
+      body: JSON.stringify({
+        description: 'Reading Journal Backup',
+        public: false,
+        files: { 'reading-journal-data.json': { content: JSON.stringify(data, null, 2) } }
+      })
+    });
+    if (!resp.ok) {
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || 'Create gist failed: HTTP ' + resp.status);
+    }
+    const gist = await resp.json();
+    this._gistId = gist.id;
+    localStorage.setItem('gh_gist_id', gist.id);
+    return gist;
+  },
+
+  async _updateGist(data) {
+    const resp = await fetch('https://api.github.com/gists/' + this._gistId, {
+      method: 'PATCH',
+      headers: this._ghHeaders(),
+      body: JSON.stringify({
+        files: { 'reading-journal-data.json': { content: JSON.stringify(data, null, 2) } }
+      })
+    });
+    if (!resp.ok) {
+      if (resp.status === 404) {
+        // Gist was deleted, recreate
+        this._gistId = null;
+        localStorage.removeItem('gh_gist_id');
+        return this._createGist(data);
+      }
+      const err = await resp.json().catch(() => ({}));
+      throw new Error(err.message || 'Update gist failed: HTTP ' + resp.status);
+    }
+    return resp.json();
+  },
+
+  async _fetchGist() {
+    const resp = await fetch('https://api.github.com/gists/' + this._gistId, {
+      headers: { 'Authorization': 'token ' + this._token }
+    });
+    if (!resp.ok) throw new Error('Get gist failed: HTTP ' + resp.status);
+    return resp.json();
+  },
+
+  async _pullData() {
+    const gist = await this._fetchGist();
+    const file = gist.files && gist.files['reading-journal-data.json'];
+    if (!file || !file.content) throw new Error('Gist 中没有数据文件');
+    return JSON.parse(file.content);
+  },
+
+  async _findExistingGist() {
+    // Search for existing Reading Journal Backup gist
+    const resp = await fetch('https://api.github.com/gists?per_page=100', {
+      headers: { 'Authorization': 'token ' + this._token }
+    });
+    if (!resp.ok) return null;
+    const gists = await resp.json();
+    const found = gists.find(g => g.description === 'Reading Journal Backup' && g.files && g.files['reading-journal-data.json']);
+    return found || null;
+  },
+
+  async _pushData() {
+    const books = await dbGetAll('books');
+    const photos = await dbGetAll('photos');
+    const data = {
+      version: 2,
+      syncedAt: new Date().toISOString(),
+      books, photos
+    };
+    if (this._gistId) {
+      await this._updateGist(data);
+    } else {
+      // Auto-discover existing gist on new device
+      const existing = await this._findExistingGist();
+      if (existing) {
+        this._gistId = existing.id;
+        localStorage.setItem('gh_gist_id', existing.id);
+        await this._updateGist(data);
+      } else {
+        await this._createGist(data);
+      }
+    }
+    this._lastSyncAt = new Date().toISOString();
+    localStorage.setItem('gh_last_sync', this._lastSyncAt);
+    updateSyncStatus();
+    this._refreshSettingsUI();
+  },
+
+  async _mergeFromCloud(cloudData) {
+    const localBooks = await dbGetAll('books');
+    const localPhotos = await dbGetAll('photos');
+    const localBookMap = new Map(localBooks.map(b => [b.id, b]));
+    const localPhotoMap = new Map(localPhotos.map(p => [p.id, p]));
+    let mergeCount = 0;
+
+    for (const book of (cloudData.books || [])) {
+      const local = localBookMap.get(book.id);
+      if (!local || (book.updatedAt && local.updatedAt && new Date(book.updatedAt) > new Date(local.updatedAt))) {
+        await dbPut('books', book);
+        mergeCount++;
+      }
+    }
+    for (const photo of (cloudData.photos || [])) {
+      const local = localPhotoMap.get(photo.id);
+      if (!local || (photo.uploadedAt && local.uploadedAt && new Date(photo.uploadedAt) > new Date(local.uploadedAt))) {
+        await dbPut('photos', photo);
+        mergeCount++;
+      }
+    }
+    return mergeCount;
+  },
+
+  async syncNow(silent) {
+    if (this._isSyncing) return;
+    if (!this._token) {
+      if (!silent) showToast('请先在设置中配置 GitHub Token');
+      return;
+    }
+    this._isSyncing = true;
+    updateSyncStatus('syncing');
+    try {
+      let mergeCount = 0;
+      // On new device without gistId, auto-discover existing backup
+      if (!this._gistId) {
+        const existing = await this._findExistingGist();
+        if (existing) {
+          this._gistId = existing.id;
+          localStorage.setItem('gh_gist_id', existing.id);
+          this._lastSyncAt = existing.updated_at;
+          localStorage.setItem('gh_last_sync', this._lastSyncAt);
+        }
+      }
+      if (this._gistId) {
+        const cloudData = await this._pullData();
+        mergeCount = await this._mergeFromCloud(cloudData);
+      }
+      await this._pushData();
+      if (!silent) showToast(mergeCount > 0 ? '同步完成 · 更新了 ' + mergeCount + ' 条记录' : '同步完成');
+    } catch (e) {
+      console.error('Sync error:', e);
+      if (!silent) showToast('同步失败：' + e.message);
+      updateSyncStatus('error');
+      this._isSyncing = false;
+      return;
+    }
+    this._isSyncing = false;
+    updateSyncStatus();
+    renderBookList();
+    renderStatsAndCalendar();
+  },
+
+  scheduleSync() {
+    if (this._syncTimer) clearTimeout(this._syncTimer);
+    this._syncTimer = setTimeout(() => this.syncNow(true), 800);
+  }
+};
+
+function updateSyncStatus(state) {
+  const btn = document.getElementById('sync-status-btn');
+  if (!btn) return;
+  btn.className = 'icon-btn';
+  if (state === 'syncing') {
+    btn.className = 'icon-btn syncing';
+    btn.textContent = '🔄';
+    btn.title = '同步中...';
+  } else if (state === 'error') {
+    btn.className = 'icon-btn error';
+    btn.textContent = '⚠️';
+    btn.title = '同步失败，点击重试';
+    setTimeout(() => {
+      if (GIST_SYNC._token && GIST_SYNC._gistId) updateSyncStatus();
+    }, 5000);
+  } else if (GIST_SYNC._token && GIST_SYNC._gistId) {
+    btn.className = 'icon-btn synced';
+    btn.textContent = '✅';
+    btn.title = '已同步 · 点击手动同步';
+  } else {
+    btn.textContent = '☁️';
+    btn.title = GIST_SYNC._token ? '等待首次同步' : '未配置同步';
+  }
+}
+
+function saveToken() {
+  const inp = document.getElementById('gh-token-input');
+  const token = (inp.value || '').trim();
+  if (!token) { showToast('请输入 Token'); return; }
+  if (!token.startsWith('ghp_') && !token.startsWith('github_pat_')) {
+    showToast('Token 格式不正确，应以 ghp_ 或 github_pat_ 开头');
+    return;
+  }
+  GIST_SYNC._token = token;
+  localStorage.setItem('gh_token', token);
+  showToast('Token 已保存');
+  GIST_SYNC._refreshSettingsUI();
+  updateSyncStatus();
+  // Auto sync with new token
+  GIST_SYNC.syncNow(true);
+}
+
+function resetSync() {
+  if (!confirm('确定解除 Gist 绑定吗？\n下次同步时将创建新的 Gist，云端旧数据不会被删除。')) return;
+  GIST_SYNC._gistId = null;
+  localStorage.removeItem('gh_gist_id');
+  localStorage.removeItem('gh_last_sync');
+  GIST_SYNC._lastSyncAt = null;
+  updateSyncStatus();
+  GIST_SYNC._refreshSettingsUI();
+  showToast('已解除 Gist 绑定');
+}
+
+function toggleTokenVisibility() {
+  const inp = document.getElementById('gh-token-input');
+  if (inp.type === 'password') { inp.type = 'text'; }
+  else { inp.type = 'password'; }
+}
+
+/* ===================================================================
+   初始化
+   =================================================================== */
+async function init() {
+  await openDB();
+  GIST_SYNC.init();
+  await renderBookList();
+  await renderStatsAndCalendar();
+  // Auto sync on startup (silent)
+  if (GIST_SYNC._token) {
+    GIST_SYNC.syncNow(true);
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+// 键盘快捷键
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeFullImage();
+    if (document.getElementById('modal-settings').classList.contains('active')) closeModal('modal-settings');
+    if (document.getElementById('modal-delete').classList.contains('active')) closeModal('modal-delete');
+    if (document.getElementById('modal-photo-edit').classList.contains('active')) closeModal('modal-photo-edit');
+  }
+});
+</script>
+</body>
+</html>
